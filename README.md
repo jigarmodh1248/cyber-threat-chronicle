@@ -56,7 +56,9 @@ https://github.com/user-attachments/assets/08caba5f-d283-4558-b770-72bc01a3bf3c
 ## 📂 Project Structure
 
 cyber-threat-chronicle/
+|
 ├── index.html # Complete application (HTML + CSS + JS)
+|
 └── README.md
 
 ---
