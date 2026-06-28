@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Threat Chronicle — Global Threat Intelligence</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <style>
+        :root {
+            --bg: #FFFBF5;
+            --accent: #FF6B35;
+            --accent-deep: #D62828;
+            --secondary: #F7C59F;
+            --tertiary: #004E4E;
+            --text: #2D2A26;
+            --highlight: #FFD166;
+            --safe: #06D6A0;
+            --cream-dark: #F5EDE0;
+            --peach-light: #FEF3E9;
+            --font-headline: 'Bebas Neue', 'Impact', sans-serif;
+            --font-sub: 'Playfair Display', 'Georgia', serif;
+            --font-body: 'Space Grotesk', 'Helvetica Neue', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+            --transition-speed: 0.4s;
+        }
+
+        /* Threat Mode Overrides */
+        body.threat-mode {
+            --accent: #D62828;
+            --accent-deep: #9B1B1B;
+            --secondary: #F4A8A8;
+            --highlight: #FF4444;
+            --safe: #E63946;
+        }
+        body.threat-mode {
+            animation: threat-shake 0.6s ease-in-out;
+        }
+        @keyframes threat-shake {
+            0%,
+            100% {
+                transform: translate(0);
+            }
+            8% {
+                transform: translate(-3px, 1px);
+            }
+            25% {
+                transform: translate(3px, -1px);
+            }
+            42% {
+                transform: translate(-2px, -2px);
+            }
+            58% {
+                transform: translate(2px, 2px);
+            }
+            75% {
+                transform: translate(-1px, -1px);
+            }
+            92% {
+                transform: translate(1px, 1px);
+            }
+        }
+        body.threat-mode .pulse-ring {
+            border-color: #D62828 !important;
+        }
+        body.threat-mode .pulse-dot {
+            background: #D62828 !important;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+        }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-body);
+            line-height: 1.6;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            transition: background 0.5s ease;
+        }
+
+        /* ---------- SCAN LINE ---------- */
+        .scan-line {
+            position: fixed;
+            top: -2px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 107, 53, 0.18);
+            z-index: 9999;
+            pointer-events: none;
+            animation: scan-down 4s ease-in-out infinite;
+            opacity: 0.6;
+        }
+        @keyframes scan-down {
+            0% {
+                top: -2px;
+                opacity: 0.4;
+            }
+            30% {
+                opacity: 0.8;
+            }
+            70% {
+                opacity: 0.2;
+            }
+            100% {
+                top: 105vh;
+                opacity: 0;
+            }
+        }
+
+        /* ---------- HERO SECTION ---------- */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            background-image: radial-gradient(circle, #F7C59F 1px, transparent 1px);
+            background-size: 28px 28px;
+            overflow: hidden;
+            clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%);
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            left: -20%;
+            width: 60%;
+            height: 60%;
+            background: radial-gradient(ellipse at center, #FEF3E9 0%, transparent 70%);
+            animation: hero-grad-shift 12s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+        @keyframes hero-grad-shift {
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+            33% {
+                transform: translate(4%, 3%);
+            }
+            66% {
+                transform: translate(-2%, -2%);
+            }
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 2rem;
+        }
+        .hero-eyebrow {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 1rem;
+            opacity: 0;
+            animation: fade-up 0.8s 0.2s forwards;
+        }
+        .hero-number {
+            font-family: var(--font-headline);
+            font-size: clamp(5rem, 14vw, 13rem);
+            color: var(--tertiary);
+            line-height: 1;
+            letter-spacing: -0.02em;
+            opacity: 0;
+            animation: fade-up 0.8s 0.4s forwards;
+            position: relative;
+        }
+        .hero-number .comma-flicker {
+            display: inline-block;
+            animation: flicker-comma 2.5s ease-in-out infinite;
+        }
+        @keyframes flicker-comma {
+            0%,
+            94%,
+            100% {
+                opacity: 1;
+            }
+            95%,
+            97% {
+                opacity: 0.15;
+            }
+        }
+        .hero-tagline {
+            font-family: var(--font-sub);
+            font-style: italic;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: var(--text);
+            margin-top: 0.5rem;
+            opacity: 0;
+            animation: fade-up 0.8s 0.6s forwards;
+        }
+        .hero-accent-bar {
+            width: 80px;
+            height: 5px;
+            background: var(--accent);
+            margin: 1.5rem auto;
+            border-radius: 3px;
+            opacity: 0;
+            animation: fade-up 0.8s 0.7s forwards;
+        }
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Terminal Widget */
+        .terminal-widget {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            width: 320px;
+            max-width: 90vw;
+            background: var(--tertiary);
+            border-radius: 8px 8px 4px 4px;
+            overflow: hidden;
+            z-index: 3;
+            box-shadow: 0 8px 30px rgba(0, 46, 46, 0.25);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            opacity: 0;
+            animation: fade-up 0.8s 1s forwards;
+        }
+        .terminal-header {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.5rem 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        .terminal-dot.red {
+            background: #FF5F56;
+        }
+        .terminal-dot.yellow {
+            background: #FFBD2E;
+        }
+        .terminal-dot.green {
+            background: #27C93F;
+        }
+        .terminal-title {
+            margin-left: 8px;
+            color: #A0C4C4;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+        }
+        .terminal-body {
+            padding: 0.8rem;
+            color: var(--safe);
+            min-height: 100px;
+            line-height: 1.7;
+            letter-spacing: 0.03em;
+        }
+        .terminal-body .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--safe);
+            animation: cursor-blink 0.7s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: 1px;
+        }
+        @keyframes cursor-blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ---------- SECTION SHARED ---------- */
+        .section {
+            padding: 5rem 2rem;
+            position: relative;
+        }
+        .section-label {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 0.8rem;
+        }
+        .section-title {
+            font-family: var(--font-headline);
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            color: var(--tertiary);
+            line-height: 1.05;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.01em;
+        }
+        .section-subtitle {
+            font-family: var(--font-sub);
+            font-style: italic;
+            font-size: 1.15rem;
+            color: #5A5652;
+            max-width: 600px;
+        }
+
+        /* ---------- SCALE SECTION ---------- */
+        .scale-section {
+            background: linear-gradient(168deg, var(--bg) 55%, var(--peach-light) 55%);
+            clip-path: polygon(0 0, 100% 4%, 100% 100%, 0 96%);
+            padding: 6rem 2rem;
+        }
+        .scale-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr 1fr;
+            gap: 1.2rem;
+            max-width: 1300px;
+            margin: 3rem auto 0;
+        }
+        .scale-card {
+            background: #FFFDF9;
+            border-left: 5px solid var(--accent);
+            padding: 1.8rem 1.5rem;
+            position: relative;
+            clip-path: polygon(0 0, 100% 6%, 100% 100%, 0 94%);
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+            cursor: default;
+        }
+        .scale-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 35px rgba(255, 107, 53, 0.13);
+        }
+        .scale-card:nth-child(2) {
+            border-left-color: var(--tertiary);
+        }
+        .scale-card:nth-child(3) {
+            border-left-color: var(--highlight);
+        }
+        .scale-card:nth-child(4) {
+            border-left-color: var(--safe);
+        }
+        .scale-card-icon {
+            font-size: 1.6rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+        .scale-card-number {
+            font-family: var(--font-headline);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            color: var(--tertiary);
+            line-height: 1;
+        }
+        .scale-card-label {
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            color: #6B6560;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* ---------- MAP SECTION ---------- */
+        .map-section {
+            background: var(--bg);
+            clip-path: polygon(0 5%, 100% 0, 100% 95%, 0 100%);
+            padding: 5rem 2rem 6rem;
+        }
+        .map-container {
+            max-width: 1300px;
+            margin: 2rem auto 0;
+            height: 520px;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid #F5EDE0;
+            clip-path: polygon(0 2%, 100% 0, 100% 98%, 0 100%);
+        }
+        #attack-map {
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom pulse marker */
+        .pulse-marker {
+            background: transparent !important;
+            border: none !important;
+            width: 24px;
+            height: 24px;
+            position: relative;
+        }
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            z-index: 2;
+            transition: background 0.3s;
+        }
+        .pulse-ring {
+            width: 24px;
+            height: 24px;
+            border: 2.5px solid var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            animation: pulse-expand 1.8s ease-out infinite;
+            transition: border-color 0.3s;
+        }
+        .pulse-ring:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+        .pulse-ring:nth-child(4) {
+            animation-delay: 1.2s;
+        }
+        @keyframes pulse-expand {
+            0% {
+                transform: scale(0.6);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3.2);
+                opacity: 0;
+            }
+        }
+
+        /* ---------- ATTACK TYPES SECTION ---------- */
+        .types-section {
+            background: var(--peach-light);
+            clip-path: polygon(0 3%, 100% 0, 100% 100%, 0 97%);
+            padding: 6rem 2rem;
+        }
+        .types-grid {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 2.5rem;
+            max-width: 1300px;
+            margin: 2rem auto 0;
+            align-items: center;
+        }
+        .chart-box {
+            background: #FFFDF9;
+            padding: 1.5rem;
+            border-radius: 2px;
+            clip-path: polygon(0 3%, 100% 0, 100% 97%, 0 100%);
+            position: relative;
+        }
+        .chart-box.large {
+            min-height: 420px;
+        }
+        .chart-box.small {
+            min-height: 350px;
+        }
+        .chart-box canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* ---------- LIVE FEED SECTION ---------- */
+        .feed-section {
+            background: var(--bg);
+            clip-path: polygon(0 4%, 100% 0, 100% 100%, 0 96%);
+            padding: 6rem 2rem;
+        }
+        .feed-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+            max-width: 1300px;
+            margin: 2rem auto 0;
+        }
+        .feed-card {
+            background: #FFFDF9;
+            border-left: 4px solid var(--accent);
+            padding: 1.2rem 1.3rem;
+            cursor: pointer;
+            clip-path: polygon(0 0, 100% 4%, 100% 100%, 0 96%);
+            transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+            position: relative;
+            z-index: 1;
+            opacity: 0;
+            transform: translateX(-40px) rotate(-0.5deg);
+        }
+        .feed-card:nth-child(odd) {
+            transform: translateX(40px) rotate(0.5deg);
+        }
+        .feed-card.visible {
+            opacity: 1;
+            transform: translateX(0) rotate(0deg);
+        }
+        .feed-card:hover {
+            z-index: 10;
+            transform: translateY(-8px) rotate(0deg) !important;
+            box-shadow: 0 16px 40px rgba(255, 107, 53, 0.16);
+            border-left-width: 7px;
+        }
+        .feed-card:nth-child(3n+1) {
+            border-left-color: var(--accent);
+        }
+        .feed-card:nth-child(3n+2) {
+            border-left-color: var(--tertiary);
+        }
+        .feed-card:nth-child(3n+3) {
+            border-left-color: var(--highlight);
+        }
+        .feed-card-type {
+            font-family: var(--font-headline);
+            font-size: 1.3rem;
+            color: var(--tertiary);
+            letter-spacing: 0.02em;
+        }
+        .feed-card-severity {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 2px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            margin: 0.4rem 0;
+            text-transform: uppercase;
+        }
+        .severity-Critical {
+            background: #FFE0D5;
+            color: #C0392B;
+        }
+        .severity-High {
+            background: #FFF3E6;
+            color: #D35400;
+        }
+        .severity-Medium {
+            background: #FFFDE8;
+            color: #B7950B;
+        }
+        .severity-Low {
+            background: #E8F8F0;
+            color: #1E7A5E;
+        }
+        .feed-card-ip {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: #6B6560;
+        }
+        .feed-card-time {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: #9B9590;
+            margin-top: 0.3rem;
+        }
+
+        /* ---------- SECURITY SCORE SECTION ---------- */
+        .score-section {
+            background: linear-gradient(155deg, var(--peach-light) 40%, var(--bg) 40%);
+            clip-path: polygon(0 5%, 100% 0, 100% 100%, 0 95%);
+            padding: 6rem 2rem;
+            text-align: center;
+        }
+        .gauge-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            margin: 2rem auto;
+        }
+        .gauge-container svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+        .gauge-bg {
+            fill: none;
+            stroke: #F5EDE0;
+            stroke-width: 18;
+        }
+        .gauge-fg {
+            fill: none;
+            stroke-width: 18;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1.8s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .gauge-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: var(--font-headline);
+            font-size: 4rem;
+            color: var(--tertiary);
+            line-height: 1;
+            text-align: center;
+        }
+        .gauge-center-text small {
+            display: block;
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            color: #6B6560;
+            font-weight: 400;
+            letter-spacing: 0.04em;
+        }
+        .score-summary {
+            font-family: var(--font-sub);
+            font-style: italic;
+            font-size: 1.1rem;
+            color: #5A5652;
+            max-width: 500px;
+            margin: 1rem auto;
+            line-height: 1.6;
+        }
+
+        /* ---------- FOOTER ---------- */
+        .footer {
+            background: var(--tertiary);
+            color: #C8D8D8;
+            text-align: center;
+            padding: 2.5rem 2rem;
+            clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%);
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+        }
+        .footer .social-icons {
+            margin-top: 0.8rem;
+            display: flex;
+            justify-content: center;
+            gap: 1.2rem;
+        }
+        .footer .social-icons a {
+            color: #C8D8D8;
+            font-size: 1.3rem;
+            transition: color 0.3s;
+            text-decoration: none;
+        }
+        .footer .social-icons a:hover {
+            color: var(--accent);
+        }
+
+        /* ---------- MODAL ---------- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 42, 38, 0.55);
+            z-index: 10000;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal-panel {
+            background: #FFFDF9;
+            width: 100%;
+            max-width: 620px;
+            border-radius: 6px 6px 0 0;
+            padding: 2rem 2rem 2.5rem;
+            transform: translateY(100%);
+            transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            clip-path: polygon(0 3%, 100% 0, 100% 100%, 0 100%);
+        }
+        .modal-overlay.active .modal-panel {
+            transform: translateY(0);
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1.2rem;
+            background: none;
+            border: none;
+            font-size: 1.6rem;
+            cursor: pointer;
+            color: var(--text);
+            font-family: var(--font-body);
+            transition: color 0.3s;
+        }
+        .modal-close:hover {
+            color: var(--accent);
+        }
+        .modal-type {
+            font-family: var(--font-headline);
+            font-size: 2rem;
+            color: var(--tertiary);
+            letter-spacing: 0.02em;
+        }
+        .modal-detail {
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            color: #5A5652;
+            margin: 0.6rem 0;
+            line-height: 1.7;
+        }
+        .modal-detail strong {
+            color: var(--tertiary);
+            font-weight: 600;
+        }
+        .modal-risk {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            padding: 0.4rem 1rem;
+            border-radius: 3px;
+            margin-top: 0.8rem;
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+        }
+        .risk-elevated {
+            background: #FFE0D5;
+            color: #C0392B;
+        }
+        .risk-moderate {
+            background: #FFFDE8;
+            color: #B7950B;
+        }
+        .risk-low {
+            background: #E8F8F0;
+            color: #1E7A5E;
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 1024px) {
+            .scale-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            .types-grid {
+                grid-template-columns: 1fr;
+            }
+            .feed-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .terminal-widget {
+                bottom: 1rem;
+                right: 1rem;
+                width: 260px;
+                font-size: 0.65rem;
+            }
+            .hero-number {
+                font-size: clamp(3.5rem, 10vw, 8rem);
+            }
+        }
+        @media (max-width: 640px) {
+            .scale-grid {
+                grid-template-columns: 1fr;
+            }
+            .feed-grid {
+                grid-template-columns: 1fr;
+            }
+            .map-container {
+                height: 350px;
+            }
+            .terminal-widget {
+                display: none;
+            }
+            .section {
+                padding: 3rem 1rem;
+            }
+            .hero-number {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Scan Line -->
+    <div class="scan-line" aria-hidden="true"></div>
+
+    <!-- ==================== HERO ==================== -->
+    <section class="hero" id="hero">
+        <div class="hero-content">
+            <p class="hero-eyebrow">● Global Threat Intelligence — Live</p>
+            <div class="hero-number" id="hero-counter">
+                1<span class="comma-flicker">,</span>847<span class="comma-flicker">,</span>293
+            </div>
+            <p class="hero-tagline">Every second, a new threat emerges.</p>
+            <div class="hero-accent-bar"></div>
+        </div>
+        <!-- Fake Terminal -->
+        <div class="terminal-widget" id="terminal">
+            <div class="terminal-header">
+                <span class="terminal-dot red"></span>
+                <span class="terminal-dot yellow"></span>
+                <span class="terminal-dot green"></span>
+                <span class="terminal-title">threat@chronicle:~</span>
+            </div>
+            <div class="terminal-body" id="terminal-body">
+                <span id="terminal-line"></span><span class="cursor"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== THE SCALE ==================== -->
+    <section class="section scale-section" id="scale">
+        <span class="section-label">● The Scale</span>
+        <h2 class="section-title">A Global <br>Onslaught</h2>
+        <p class="section-subtitle">The numbers behind the world's most persistent digital threats — updated in real time from
+            global sensors.</p>
+        <div class="scale-grid">
+            <div class="scale-card">
+                <div class="scale-card-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="scale-card-number" data-target="1847293" data-suffix="">0</div>
+                <div class="scale-card-label">Attacks Today</div>
+            </div>
+            <div class="scale-card">
+                <div class="scale-card-icon"><i class="fa-solid fa-globe"></i></div>
+                <div class="scale-card-number" data-target="142" data-suffix="">0</div>
+                <div class="scale-card-label">Countries Affected</div>
+            </div>
+            <div class="scale-card">
+                <div class="scale-card-icon"><i class="fa-solid fa-biohazard"></i></div>
+                <div class="scale-card-number" data-target="8" data-suffix="">0</div>
+                <div class="scale-card-label">Attack Vectors</div>
+            </div>
+            <div class="scale-card">
+                <div class="scale-card-icon"><i class="fa-solid fa-clock"></i></div>
+                <div class="scale-card-number" data-target="4.2" data-suffix=" hrs">0</div>
+                <div class="scale-card-label">Avg Downtime</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== ATTACK ORIGINS MAP ==================== -->
+    <section class="section map-section" id="origins">
+        <span class="section-label">● Attack Origins</span>
+        <h2 class="section-title">Mapping the <br>Threat Landscape</h2>
+        <p class="section-subtitle">Each pulse represents a confirmed attack origin point. Hover for details.</p>
+        <div class="map-container">
+            <div id="attack-map"></div>
+        </div>
+    </section>
+
+    <!-- ==================== ATTACK TYPES ==================== -->
+    <section class="section types-section" id="types">
+        <span class="section-label">● Breakdown</span>
+        <h2 class="section-title">Attack Type <br>Distribution</h2>
+        <p class="section-subtitle">Asymmetrical analysis of the most prevalent threat vectors in the current landscape.</p>
+        <div class="types-grid">
+            <div class="chart-box large">
+                <canvas id="donutChart"></canvas>
+            </div>
+            <div class="chart-box small">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== LIVE FEED ==================== -->
+    <section class="section feed-section" id="feed">
+        <span class="section-label">● Live Feed</span>
+        <h2 class="section-title">Real‑Time <br>Threat Stream</h2>
+        <p class="section-subtitle">Click any card to reveal the full intelligence profile — attack vector, mitigation, and risk
+            score.</p>
+        <div class="feed-grid" id="feed-grid">
+            <!-- Cards injected by JS -->
+        </div>
+    </section>
+
+    <!-- ==================== SECURITY SCORE ==================== -->
+    <section class="section score-section" id="score">
+        <span class="section-label">● Security Posture</span>
+        <h2 class="section-title">Your Security <br>Score</h2>
+        <div class="gauge-container" id="gauge-container">
+            <svg viewBox="0 0 200 200">
+                <defs>
+                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#FF6B35" />
+                        <stop offset="50%" stop-color="#FFD166" />
+                        <stop offset="100%" stop-color="#06D6A0" />
+                    </linearGradient>
+                </defs>
+                <circle class="gauge-bg" cx="100" cy="100" r="85" />
+                <circle class="gauge-fg" id="gauge-fg" cx="100" cy="100" r="85"
+                stroke="url(#gaugeGradient)"
+                stroke-dasharray="534.07"
+                stroke-dashoffset="534.07" />
+            </svg>
+            <div class="gauge-center-text" id="gauge-text">0<small>/ 100</small></div>
+        </div>
+        <p class="score-summary" id="score-summary">
+            Calculating your organization's threat resilience...
+        </p>
+    </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="footer">
+        <p>Built with Intelligence · Cyber Threat Chronicle v2.0</p>
+        <div class="social-icons">
+            <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="#" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+            <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+            <a href="#" aria-label="RSS"><i class="fa-solid fa-rss"></i></a>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL ==================== -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-panel" id="modal-panel">
+            <button class="modal-close" id="modal-close">&times;</button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ──────────────────────────────────────
+            // DATA GENERATION — 25 simulated attacks
+            // ──────────────────────────────────────
+            const attackTypes = ['DDoS', 'Ransomware', 'Phishing', 'MITM', 'SQLi', 'Zero-Day', 'Credential Stuffing',
+                'DNS Spoofing'
+            ];
+            const severities = ['Critical', 'High', 'Medium', 'Low'];
+            const severityWeights = [0.15, 0.30, 0.40, 0.15]; // weighted distribution
+
+            const majorCities = [
+                { city: 'New York', lat: 40.7128, lng: -74.0060 },
+                { city: 'London', lat: 51.5074, lng: -0.1278 },
+                { city: 'Tokyo', lat: 35.6762, lng: 139.6503 },
+                { city: 'Moscow', lat: 55.7558, lng: 37.6173 },
+                { city: 'Beijing', lat: 39.9042, lng: 116.4074 },
+                { city: 'Delhi', lat: 28.6139, lng: 77.2090 },
+                { city: 'São Paulo', lat: -23.5505, lng: -46.6333 },
+                { city: 'Lagos', lat: 6.5244, lng: 3.3792 },
+                { city: 'Cairo', lat: 30.0444, lng: 31.2357 },
+                { city: 'Jakarta', lat: -6.2088, lng: 106.8456 },
+                { city: 'Berlin', lat: 52.5200, lng: 13.4050 },
+                { city: 'Sydney', lat: -33.8688, lng: 151.2093 },
+                { city: 'Toronto', lat: 43.6532, lng: -79.3832 },
+                { city: 'Seoul', lat: 37.5665, lng: 126.9780 },
+                { city: 'Mexico City', lat: 19.4326, lng: -99.1332 },
+                { city: 'Paris', lat: 48.8566, lng: 2.3522 },
+                { city: 'Istanbul', lat: 41.0082, lng: 28.9784 },
+                { city: 'Bangkok', lat: 13.7563, lng: 100.5018 },
+                { city: 'Dubai', lat: 25.2048, lng: 55.2708 },
+                { city: 'Singapore', lat: 1.3521, lng: 103.8198 },
+            ];
+
+            function weightedRandom(items, weights) {
+                const total = weights.reduce((a, b) => a + b, 0);
+                let r = Math.random() * total;
+                for (let i = 0; i < items.length; i++) {
+                    r -= weights[i];
+                    if (r <= 0) return items[i];
+                }
+                return items[items.length - 1];
+            }
+
+            function randomIP() {
+                const prefixes = ['192.168', '10.0', '172.16', '10.10', '192.168'];
+                const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                const a = Math.floor(Math.random() * 254) + 1;
+                const b = Math.floor(Math.random() * 254) + 1;
+                return `${prefix}.${a}.${b}`;
+            }
+
+            function randomTimestamp() {
+                const now = Date.now();
+                const past24h = now - Math.random() * 24 * 60 * 60 * 1000;
+                return new Date(past24h).toISOString();
+            }
+
+            const attackData = [];
+            for (let i = 0; i < 25; i++) {
+                const city = majorCities[Math.floor(Math.random() * majorCities.length)];
+                attackData.push({
+                    id: i + 1,
+                    type: attackTypes[Math.floor(Math.random() * attackTypes.length)],
+                    severity: weightedRandom(severities, severityWeights),
+                    sourceIP: randomIP(),
+                    timestamp: randomTimestamp(),
+                    lat: city.lat + (Math.random() - 0.5) * 0.8,
+                    lng: city.lng + (Math.random() - 0.5) * 0.8,
+                    city: city.city,
+                });
+            }
+
+            // ──────────────────────────────────────
+            // TERMINAL TYPEWRITER
+            // ──────────────────────────────────────
+            const terminalCommands = [
+                '> init threat_chronicle --mode=global',
+                '[OK] Threat intelligence engine started',
+                '> scan --target=global --depth=full',
+                '[SCANNING] Analyzing 1,847,293 endpoints...',
+                '[FOUND] 12,847 active threats detected',
+                '> map --origins --live',
+                '[RENDERING] Attack origins mapped across 142 countries',
+                '> analyze --vector=all',
+                '[ANALYSIS] DDoS: 31% | Ransomware: 24% | Phishing: 18%',
+                '> threat_score --calculate',
+                '[RESULT] Global threat index: 62/100 — ELEVATED',
+                '> _',
+            ];
+
+            let cmdIndex = 0;
+            let charIndex = 0;
+            const terminalLine = document.getElementById('terminal-line');
+            const terminalBody = document.getElementById('terminal-body');
+
+            function typeCommand() {
+                if (cmdIndex >= terminalCommands.length) {
+                    // Loop
+                    cmdIndex = 0;
+                    charIndex = 0;
+                    terminalLine.textContent = '';
+                    setTimeout(typeCommand, 2000);
+                    return;
+                }
+                const cmd = terminalCommands[cmdIndex];
+                if (charIndex < cmd.length) {
+                    terminalLine.textContent = cmd.substring(0, charIndex + 1);
+                    charIndex++;
+                    const delay = Math.random() * 50 + 20;
+                    setTimeout(typeCommand, delay);
+                } else {
+                    // Move to next command after pause
+                    cmdIndex++;
+                    charIndex = 0;
+                    const pause = cmd.startsWith('[') ? 600 : 900;
+                    setTimeout(() => {
+                        terminalLine.textContent = '';
+                        typeCommand();
+                    }, pause);
+                }
+                // Auto-scroll terminal
+                terminalBody.scrollTop = terminalBody.scrollHeight;
+            }
+            setTimeout(typeCommand, 800);
+
+            // ──────────────────────────────────────
+            // INTERSECTION OBSERVER — Scroll animations
+            // ──────────────────────────────────────
+            const observerOptions = { threshold: 0.25, rootMargin: '0px 0px -40px 0px' };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        // Trigger counter if it's a scale card number
+                        const numberEl = entry.target.querySelector('.scale-card-number');
+                        if (numberEl && !numberEl.dataset.counted) {
+                            startCounter(numberEl);
+                            numberEl.dataset.counted = 'true';
+                        }
+                        // Trigger gauge animation
+                        if (entry.target.id === 'gauge-container' && !entry.target.dataset
+                            .animated) {
+                            animateGauge();
+                            entry.target.dataset.animated = 'true';
+                        }
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            // Observe scale cards
+            document.querySelectorAll('.scale-card').forEach(card => observer.observe(card));
+            // Observe feed cards
+            document.querySelectorAll('.feed-card').forEach(card => observer.observe(card));
+            // Observe gauge
+            const gaugeContainer = document.getElementById('gauge-container');
+            if (gaugeContainer) observer.observe(gaugeContainer);
+
+            // ──────────────────────────────────────
+            // COUNTER ANIMATION
+            // ──────────────────────────────────────
+            function startCounter(el) {
+                const target = parseFloat(el.dataset.target);
+                const suffix = el.dataset.suffix || '';
+                const duration = 2200;
+                const startTime = performance.now();
+                const isFloat = target % 1 !== 0;
+
+                function easeOutExpo(t) {
+                    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+                }
+
+                function update(now) {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easedProgress = easeOutExpo(progress);
+                    const current = target * easedProgress;
+                    if (isFloat) {
+                        el.textContent = current.toFixed(1) + suffix;
+                    } else {
+                        el.textContent = Math.floor(current).toLocaleString() + suffix;
+                    }
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        if (isFloat) {
+                            el.textContent = target.toFixed(1) + suffix;
+                        } else {
+                            el.textContent = Math.floor(target).toLocaleString() + suffix;
+                        }
+                    }
+                }
+                requestAnimationFrame(update);
+            }
+
+            // ──────────────────────────────────────
+            // SECURITY GAUGE ANIMATION
+            // ──────────────────────────────────────
+            function animateGauge() {
+                const gaugeFg = document.getElementById('gauge-fg');
+                const gaugeText = document.getElementById('gauge-text');
+                const scoreSummary = document.getElementById('score-summary');
+                const circumference = 2 * Math.PI * 85; // ~534.07
+                const targetScore = 62; // out of 100
+                const targetOffset = circumference * (1 - targetScore / 100);
+                const duration = 2000;
+                const startTime = performance.now();
+                const startOffset = circumference;
+
+                function easeOutCubic(t) {
+                    return 1 - Math.pow(1 - t, 3);
+                }
+
+                function update(now) {
+                    const elapsed = now - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easedProgress = easeOutCubic(progress);
+                    const currentOffset = startOffset - (startOffset - targetOffset) * easedProgress;
+                    gaugeFg.setAttribute('stroke-dashoffset', currentOffset);
+                    const displayScore = Math.round(targetScore * easedProgress);
+                    gaugeText.innerHTML = displayScore + '<small>/ 100</small>';
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        gaugeFg.setAttribute('stroke-dashoffset', targetOffset);
+                        gaugeText.innerHTML = targetScore + '<small>/ 100</small>';
+                        scoreSummary.textContent =
+                            'Your organization\'s security posture requires attention. 62% of threats are being mitigated, but critical vulnerabilities remain in 38% of attack surfaces. Immediate action is recommended.';
+                    }
+                }
+                requestAnimationFrame(update);
+            }
+
+            // ──────────────────────────────────────
+            // LIVE FEED — Build cards
+            // ──────────────────────────────────────
+            const feedGrid = document.getElementById('feed-grid');
+            attackData.forEach((attack, index) => {
+                const card = document.createElement('div');
+                card.className = 'feed-card';
+                card.setAttribute('data-id', attack.id);
+                card.style.transitionDelay = (index * 0.04) + 's';
+                const timeAgo = Math.round((Date.now() - new Date(attack.timestamp).getTime()) / (
+                    60 * 1000));
+                const timeStr = timeAgo < 60 ? `${timeAgo}m ago` : `${Math.floor(timeAgo/60)}h ${timeAgo%60}m ago`;
+                card.innerHTML = `
+                    <div class="feed-card-type">${attack.type}</div>
+                    <span class="feed-card-severity severity-${attack.severity}">${attack.severity}</span>
+                    <div class="feed-card-ip">${attack.sourceIP}</div>
+                    <div class="feed-card-time"><i class="fa-regular fa-clock"></i> ${timeStr} · ${attack.city}</div>
+                `;
+                card.addEventListener('click', () => openModal(attack));
+                feedGrid.appendChild(card);
+                observer.observe(card);
+            });
+
+            // ──────────────────────────────────────
+            // MODAL
+            // ──────────────────────────────────────
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalContent = document.getElementById('modal-content');
+            const modalClose = document.getElementById('modal-close');
+
+            function openModal(attack) {
+                const mitigationMap = {
+                    'DDoS': 'Rate limiting, traffic filtering, CDN deployment, and upstream ISP coordination.',
+                    'Ransomware': 'Isolate affected systems, restore from offline backups, deploy EDR tools, and conduct forensic analysis.',
+                    'Phishing': 'User awareness training, email filtering, DMARC enforcement, and multi‑factor authentication.',
+                    'MITM': 'Enforce TLS 1.3, certificate pinning, VPN usage, and network segmentation.',
+                    'SQLi': 'Parameterized queries, input validation, WAF rules, and least‑privilege database accounts.',
+                    'Zero-Day': 'Apply virtual patching, isolate vulnerable services, monitor for anomalous behavior, and engage vendor.',
+                    'Credential Stuffing': 'Rate limiting on login endpoints, breach credential monitoring, MFA enforcement, and CAPTCHA.',
+                    'DNS Spoofing': 'DNSSEC implementation, DNS over HTTPS, trusted resolver configuration, and network monitoring.',
+                };
+                const riskScore = attack.severity === 'Critical' ? 91 + Math.floor(Math.random() * 9) :
+                    attack.severity === 'High' ? 70 + Math.floor(Math.random() * 20) :
+                    attack.severity === 'Medium' ? 35 + Math.floor(Math.random() * 35) :
+                    10 + Math.floor(Math.random() * 25);
+                const riskClass = riskScore >= 70 ? 'risk-elevated' : riskScore >= 35 ? 'risk-moderate' : 'risk-low';
+                const riskLabel = riskScore >= 70 ? 'ELEVATED RISK' : riskScore >= 35 ? 'MODERATE RISK' :
+                    'LOW RISK';
+
+                modalContent.innerHTML = `
+                    <div class="modal-type">${attack.type}</div>
+                    <span class="feed-card-severity severity-${attack.severity}" style="font-size:0.8rem;">${attack.severity}</span>
+                    <div class="modal-detail"><strong>Source IP:</strong> ${attack.sourceIP}</div>
+                    <div class="modal-detail"><strong>Origin:</strong> ${attack.city} (${attack.lat.toFixed(2)}, ${attack.lng.toFixed(2)})</div>
+                    <div class="modal-detail"><strong>Timestamp:</strong> ${new Date(attack.timestamp).toLocaleString()}</div>
+                    <div class="modal-detail"><strong>Attack Vector:</strong> ${attack.type} — ${attack.severity} severity intrusion detected from ${attack.sourceIP} originating near ${attack.city}.</div>
+                    <div class="modal-detail"><strong>Mitigation Steps:</strong> ${mitigationMap[attack.type] || 'Standard incident response protocols apply.'}</div>
+                    <span class="modal-risk ${riskClass}">Risk Score: ${riskScore}/100 — ${riskLabel}</span>
+                `;
+                modalOverlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeModal() {
+                modalOverlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+            modalClose.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) closeModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModal();
+            });
+
+            // ──────────────────────────────────────
+            // LEAFLET MAP
+            // ──────────────────────────────────────
+            let mapInitialized = false;
+            const mapSection = document.getElementById('origins');
+
+            function initMap() {
+                if (mapInitialized) return;
+                mapInitialized = true;
+
+                const map = L.map('attack-map', {
+                    center: [20, 0],
+                    zoom: 2.2,
+                    zoomControl: true,
+                    attributionControl: true,
+                    scrollWheelZoom: true,
+                });
+
+                // CartoDB Voyager — beige/grey tones, minimal blue
+                L.tileLayer(
+                    'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+                        subdomains: 'abcd',
+                        maxZoom: 19,
+                    }).addTo(map);
+
+                // Custom pulse icon
+                const pulseIcon = L.divIcon({
+                    className: 'pulse-marker',
+                    html: '<div class="pulse-dot"></div><div class="pulse-ring"></div><div class="pulse-ring"></div><div class="pulse-ring"></div>',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12],
+                });
+
+                // Add markers for unique attack locations
+                const uniqueLocs = new Map();
+                attackData.forEach(a => {
+                    const key = `${a.lat.toFixed(3)},${a.lng.toFixed(3)}`;
+                    if (!uniqueLocs.has(key)) {
+                        uniqueLocs.set(key, a);
+                    }
+                });
+
+                uniqueLocs.forEach((attack) => {
+                    const marker = L.marker([attack.lat, attack.lng], { icon: pulseIcon }).addTo(
+                    map);
+                    const timeAgo = Math.round((Date.now() - new Date(attack.timestamp).getTime()) / (
+                        60 * 1000));
+                    const timeStr = timeAgo < 60 ? `${timeAgo}m ago` :
+                        `${Math.floor(timeAgo/60)}h ago`;
+                    marker.bindTooltip(
+                        `<strong>${attack.type}</strong><br>${attack.city}<br>${timeStr} · ${attack.severity}`,
+                        {
+                            direction: 'top',
+                            offset: [0, -18],
+                            className: 'map-tooltip',
+                        });
+                });
+
+                // Draw curved-ish polylines between some hotspots
+                const hotspots = Array.from(uniqueLocs.values());
+                const connections = [];
+                for (let i = 0; i < Math.min(hotspots.length, 10); i++) {
+                    const a = hotspots[i];
+                    const b = hotspots[(i + 1) % hotspots.length];
+                    if (a && b && Math.abs(a.lat - b.lat) < 80) {
+                        connections.push([
+                            [a.lat, a.lng],
+                            [(a.lat + b.lat) / 2 + (Math.random() - 0.5) * 15, (a.lng + b.lng) / 2 + (Math
+                                .random() - 0.5) * 20],
+                            [b.lat, b.lng],
+                        ]);
+                    }
+                }
+                connections.slice(0, 6).forEach(coords => {
+                    L.polyline(coords, {
+                        color: '#FF6B35',
+                        weight: 1.2,
+                        opacity: 0.5,
+                        dashArray: '8, 10',
+                        smoothFactor: 2,
+                    }).addTo(map);
+                });
+
+                // Invalidate size after render
+                setTimeout(() => map.invalidateSize(), 300);
+            }
+
+            // Initialize map when section scrolls into view
+            const mapObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        initMap();
+                        mapObserver.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+            mapObserver.observe(mapSection);
+
+            // ──────────────────────────────────────
+            // CHARTS — Donut & Bar
+            // ──────────────────────────────────────
+            let chartsInitialized = false;
+            const typesSection = document.getElementById('types');
+
+            function initCharts() {
+                if (chartsInitialized) return;
+                chartsInitialized = true;
+
+                // Aggregate attack type counts
+                const typeCounts = {};
+                attackTypes.forEach(t => typeCounts[t] = 0);
+                attackData.forEach(a => typeCounts[a.type]++);
+                const labels = Object.keys(typeCounts);
+                const values = Object.values(typeCounts);
+                const chartColors = ['#FF6B35', '#F7C59F', '#004E4E', '#FFD166', '#06D6A0', '#E8784A', '#C4956A',
+                    '#2A5A5A'
+                ];
+
+                // Donut Chart
+                const donutCtx = document.getElementById('donutChart').getContext('2d');
+                new Chart(donutCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: chartColors,
+                            borderColor: '#FFFBF5',
+                            borderWidth: 3,
+                            hoverBorderColor: '#FFFBF5',
+                            hoverBorderWidth: 5,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: { family: "'Space Grotesk'", size: 12 },
+                                    color: '#2D2A26',
+                                    padding: 16,
+                                    usePointStyle: true,
+                                    pointStyleWidth: 10,
+                                },
+                            },
+                            title: {
+                                display: true,
+                                text: 'Attack Type Distribution',
+                                font: { family: "'Bebas Neue'", size: 22 },
+                                color: '#004E4E',
+                            },
+                        },
+                        animation: {
+                            animateScale: true,
+                            animateRotate: true,
+                            duration: 1800,
+                        },
+                    },
+                });
+
+                // Bar Chart
+                const barCtx = document.getElementById('barChart').getContext('2d');
+                new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Incidents',
+                            data: values,
+                            backgroundColor: chartColors,
+                            borderColor: 'transparent',
+                            borderRadius: 4,
+                            borderSkipped: false,
+                        }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        plugins: {
+                            legend: { display: false },
+                            title: {
+                                display: true,
+                                text: 'Frequency by Type',
+                                font: { family: "'Bebas Neue'", size: 18 },
+                                color: '#004E4E',
+                            },
+                        },
+                        scales: {
+                            x: {
+                                grid: { color: '#F5EDE0' },
+                                ticks: { font: { family: "'Space Grotesk'", size: 10 },
+                                    color: '#2D2A26' },
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { font: { family: "'Space Grotesk'", size: 11 },
+                                    color: '#2D2A26' },
+                            },
+                        },
+                        animation: {
+                            duration: 1500,
+                            easing: 'easeOutQuart',
+                        },
+                    },
+                });
+            }
+
+            const chartObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        initCharts();
+                        chartObserver.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.2 });
+            chartObserver.observe(typesSection);
+
+            // ──────────────────────────────────────
+            // EASTER EGG — Press 'T' for Threat Mode
+            // ──────────────────────────────────────
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 't' || e.key === 'T') {
+                    // Ignore if user is typing in an input
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target
+                        .isContentEditable) return;
+                    document.body.classList.toggle('threat-mode');
+                    // Flash notification
+                    const isActive = document.body.classList.contains('threat-mode');
+                    const flash = document.createElement('div');
+                    flash.textContent = isActive ? '⚠ THREAT MODE ACTIVATED' : '✓ Threat Mode Deactivated';
+                    flash.style.cssText = `
+                        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+                        background: ${isActive ? '#D62828' : '#004E4E'}; color: #FFFBF5;
+                        padding: 10px 24px; border-radius: 4px; z-index: 99999;
+                        font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+                        letter-spacing: 0.06em; pointer-events: none;
+                        animation: fade-up 2s forwards;
+                    `;
+                    document.body.appendChild(flash);
+                    setTimeout(() => flash.remove(), 2200);
+                }
+            });
+
+            // ──────────────────────────────────────
+            // HERO COUNTER — subtle live tick
+            // ──────────────────────────────────────
+            const heroCounter = document.getElementById('hero-counter');
+            let baseCount = 1847293;
+
+            function tickHeroCounter() {
+                baseCount += Math.floor(Math.random() * 7) + 1;
+                heroCounter.innerHTML = baseCount.toLocaleString().replace(/,/g,
+                    '<span class="comma-flicker">,</span>');
+            }
+            setInterval(tickHeroCounter, 4000 + Math.random() * 3000);
+
+            // ──────────────────────────────────────
+            // MAP TOOLTIP STYLING
+            // ──────────────────────────────────────
+            const tooltipStyle = document.createElement('style');
+            tooltipStyle.textContent = `
+                .map-tooltip {
+                    background: #FFFDF9 !important;
+                    border: 2px solid #FF6B35 !important;
+                    border-radius: 3px !important;
+                    color: #2D2A26 !important;
+                    font-family: 'Space Grotesk', sans-serif !important;
+                    font-size: 0.8rem !important;
+                    padding: 8px 12px !important;
+                    box-shadow: 0 4px 16px rgba(0,0,0,0.1) !important;
+                }
+                .map-tooltip::before {
+                    border-top-color: #FF6B35 !important;
+                }
+                .leaflet-tooltip-top.map-tooltip::before {
+                    border-top-color: #FF6B35 !important;
+                }
+            `;
+            document.head.appendChild(tooltipStyle);
+
+            console.log('%c🛡️ Cyber Threat Chronicle v2.0 %c— Initialized',
+                'font-family:"JetBrains Mono",monospace;color:#FF6B35;font-size:1.1em;',
+                'font-family:"Space Grotesk",sans-serif;color:#004E4E;');
+            console.log('%cPress "T" to toggle Threat Mode Easter egg.',
+                'font-family:"Space Grotesk",sans-serif;color:#6B6560;font-style:italic;');
+        })();
+    </script>
+</body>
+</html>
